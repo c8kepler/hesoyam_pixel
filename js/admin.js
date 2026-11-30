@@ -1,149 +1,297 @@
 const API_URL = "http://localhost:3000/videojuegos";
 
-const contenedorCatalogo = document.getElementById("catalogo-videojuegos");
+// Elementos del DOM en admin.html
+const form = document.getElementById("form-videojuego");
+const juegoIdInput = document.getElementById("juego-id");
+const tituloInput = document.getElementById("titulo");
+const generoInput = document.getElementById("genero");
+const plataformaInput = document.getElementById("plataforma");
+const imagenInput = document.getElementById("imagen");
+const tutorialInput = document.getElementById("tutorial");
+const wikiInput = document.getElementById("wiki");
+const descripcionInput = document.getElementById("descripcion");
+
+const tituloFormulario = document.getElementById("titulo-formulario");
+const btnGuardar = document.getElementById("btn-guardar");
+const btnCancelar = document.getElementById("btn-cancelar");
+const btnCerrarSesion = document.getElementById("btn-cerrar-sesion");
+
 const contadorJuegos = document.getElementById("contador-juegos");
-const inputBuscador = document.getElementById("buscador");
-const selectPlataforma = document.getElementById("filtro-plataforma");
+const contenedorTabla = document.getElementById("tabla-videojuegos");
+const msgEstado = document.getElementById("msg");
+const bigEstado = document.getElementById("big");
+const fmsg = document.getElementById("fmsg");
 
-let listaVideojuegos = [];
+let juegosCache = [];
 
-async function cargarCatalogo() {
+function mostrarAlertaForm(mensaje, tipo = "danger") {
+  if (!fmsg) return;
+  fmsg.className = `msg text-${tipo}`;
+  fmsg.textContent = mensaje;
+}
+
+function limpiarAlertaForm() {
+  if (!fmsg) return;
+  fmsg.className = "msg";
+  fmsg.textContent = "";
+}
+
+function resetearFormulario() {
+  form.reset();
+  juegoIdInput.value = "";
+  tituloFormulario.textContent = "Nuevo videojuego";
+  btnGuardar.textContent = "Crear juego";
+  btnCancelar.classList.add("d-none");
+  limpiarAlertaForm();
+}
+
+async function obtenerVideojuegos() {
   try {
+    if (msgEstado) msgEstado.textContent = "Sincronizando con la API...";
     const respuesta = await fetch(API_URL);
     if (!respuesta.ok) {
-      throw new Error("Error al consultar los videojuegos");
+      throw new Error(`HTTP ${respuesta.status}`);
     }
 
-    listaVideojuegos = await respuesta.json();
-    aplicarFiltros();
+    juegosCache = await respuesta.json();
+    renderizarTabla(juegosCache);
+
+    if (msgEstado) msgEstado.textContent = "Conectado a la API en el puerto 3000.";
+    if (bigEstado) bigEstado.textContent = "ONLINE";
   } catch (error) {
-    contenedorCatalogo.innerHTML = `
+    console.error("Error al conectar con la API:", error);
+    if (msgEstado) {
+      msgEstado.textContent = "Error de conexión con http://localhost:3000/videojuegos.";
+    }
+    if (bigEstado) bigEstado.textContent = "OFFLINE";
+    contenedorTabla.innerHTML = `
       <p class="text-center text-danger my-3">
-        No se pudo conectar con el servidor. Verifica que json-server esté encendido en el puerto 3000.
+        No se pudo conectar con el servidor. Verifica que <code>json-server</code> esté encendido en el puerto 3000.
       </p>`;
   }
 }
 
-function renderizarTarjetas(juegos) {
-  contadorJuegos.textContent = `${juegos.length} juegos`;
+function escaparHTML(texto = "") {
+  return String(texto)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
-  if (juegos.length === 0) {
-    contenedorCatalogo.innerHTML = `<p class="text-center opacity-75 my-4">No se encontraron títulos que coincidan con tu búsqueda.</p>`;
+function renderizarTabla(juegos) {
+  contadorJuegos.textContent = `${juegos.length} ${juegos.length === 1 ? "juego" : "juegos"}`;
+
+  if (!Array.isArray(juegos) || juegos.length === 0) {
+    contenedorTabla.innerHTML = `
+      <p class="text-center opacity-75 my-3">
+        No hay videojuegos registrados todavía. ¡Crea el primero con el formulario!
+      </p>`;
     return;
   }
 
-  let htmlTarjetas = `<div class="row g-3">`;
+  const filas = juegos
+    .map((juego) => {
+      const id = escaparHTML(juego.id);
+      const titulo = escaparHTML(juego.titulo || "Sin título");
+      const genero = escaparHTML(juego.genero || "Sin género");
+      const plataforma = escaparHTML(juego.plataforma || "N/A");
+      const imagen = escaparHTML(juego.imagen || "https://placehold.co/80x50?text=Img");
 
-  juegos.forEach((juego) => {
-    const titulo = juego.titulo || "Sin título";
-    const genero = juego.genero || "Sin género";
-    const plataforma = juego.plataforma || "N/A";
-    const descripcion = juego.descripcion || "Sin descripción disponible.";
-    const imagen = juego.imagen || "https://placehold.co/300x180?text=Sin+Portada";
-
-    const tieneTutorial = juego.tutorial && juego.tutorial.trim() !== "";
-    const tieneWiki = juego.wiki && juego.wiki.trim() !== "";
-
-    let htmlEnlaces = "";
-    if (tieneTutorial || tieneWiki) {
-      htmlEnlaces = `
-        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary">
-          ${tieneTutorial ? `
-            <a href="${juego.tutorial}" 
-               target="_blank" 
-               rel="noopener noreferrer"
-               onclick="event.stopPropagation()"
-               class="btn btn-outline-danger btn-sm py-0 px-2"
-               style="font-size: 0.75rem;">
-              ▶ Tutorial
-            </a>` : `<span></span>`}
-
-          ${tieneWiki ? `
-            <a href="${juego.wiki}" 
-               target="_blank" 
-               rel="noopener noreferrer"
-               onclick="event.stopPropagation()"
-               class="btn btn-outline-info btn-sm py-0 px-2"
-               style="font-size: 0.75rem;">
-              📖 Wiki
-            </a>` : ""}
-        </div>
+      return `
+        <tr>
+          <td style="width: 84px;">
+            <img src="${imagen}" alt="${titulo}"
+                 style="width: 72px; height: 46px; object-fit: cover; border-radius: 4px;"
+                 onerror="this.src='https://placehold.co/80x50?text=Error'">
+          </td>
+          <td>
+            <div class="fw-bold">${titulo}</div>
+            <div class="small opacity-75">${escaparHTML(juego.descripcion || "")}</div>
+          </td>
+          <td>${genero}</td>
+          <td><span class="badge bg-info text-dark">${plataforma}</span></td>
+          <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-warning me-1" onclick="prepararEdicion('${id}')">
+              Editar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarJuego('${id}')">
+              Eliminar
+            </button>
+          </td>
+        </tr>
       `;
+    })
+    .join("");
+
+  contenedorTabla.innerHTML = `
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Portada</th>
+            <th>Título / Descripción</th>
+            <th>Género</th>
+            <th>Plataforma</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function validarDatos(datos) {
+  if (!datos.titulo) return "El título es obligatorio.";
+  if (!datos.genero) return "El género es obligatorio.";
+  if (!datos.plataforma) return "Debes seleccionar una plataforma.";
+  if (!datos.descripcion) return "La descripción es obligatoria.";
+
+  const camposUrl = [
+    { valor: datos.imagen, nombre: "Imagen" },
+    { valor: datos.tutorial, nombre: "Tutorial YouTube" },
+    { valor: datos.wiki, nombre: "Wiki del juego" }
+  ];
+
+  for (const campo of camposUrl) {
+    if (campo.valor) {
+      try {
+        const parsed = new URL(campo.valor);
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          return `La URL de ${campo.nombre} debe usar http:// o https://.`;
+        }
+      } catch {
+        return `La URL de ${campo.nombre} no es válida.`;
+      }
+    }
+  }
+
+  return null;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  limpiarAlertaForm();
+
+  const id = juegoIdInput.value.trim();
+  const payload = {
+    titulo: tituloInput.value.trim(),
+    genero: generoInput.value.trim(),
+    plataforma: plataformaInput.value,
+    imagen: imagenInput.value.trim(),
+    tutorial: tutorialInput.value.trim(),
+    wiki: wikiInput.value.trim(),
+    descripcion: descripcionInput.value.trim()
+  };
+
+  const errorValidacion = validarDatos(payload);
+  if (errorValidacion) {
+    mostrarAlertaForm(errorValidacion);
+    return;
+  }
+
+  try {
+    const esEdicion = Boolean(id);
+    const url = esEdicion ? `${API_URL}/${id}` : API_URL;
+    const metodo = esEdicion ? "PUT" : "POST";
+
+    const respuesta = await fetch(url, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (!respuesta.ok) {
+      throw new Error(`Error al ${esEdicion ? "actualizar" : "crear"} el videojuego`);
     }
 
-    htmlTarjetas += `
-      <div class="col-12 col-md-6 col-lg-4">
-        <div class="card h-100 d-flex flex-column justify-content-between p-3"
-             style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.3); cursor: pointer;"
-             onclick="verDetalle('${juego.id}')">
-          
-          <div>
-            <img 
-              src="${imagen}" 
-              alt="${titulo}" 
-              class="w-100 rounded mb-3" 
-              style="height: 160px; object-fit: cover;"
-              onerror="this.src='https://placehold.co/300x180?text=Error+Imagen'"
-            >
-            
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-              <h5 class="m-0 fw-bold text-white">${titulo}</h5>
-              <span class="badge bg-info text-dark">${plataforma}</span>
-            </div>
-            
-            <p class="small text-info mb-2"><strong>Género:</strong> ${genero}</p>
-            <p class="small text-light opacity-75 mb-3">${descripcion}</p>
-          </div>
+    resetearFormulario();
+    await obtenerVideojuegos();
 
-          ${htmlEnlaces}
+    if (window.Swal) {
+      Swal.fire({
+        icon: "success",
+        title: esEdicion ? "Juego actualizado" : "Juego creado",
+        timer: 1400,
+        showConfirmButton: false,
+        background: "#0f172a",
+        color: "#f8fafc"
+      });
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlertaForm("No se pudo guardar el videojuego. Revisa la conexión con la API.");
+  }
+});
 
-        </div>
-      </div>
-    `;
-  });
-
-  htmlTarjetas += `</div>`;
-  contenedorCatalogo.innerHTML = htmlTarjetas;
-}
-
-function aplicarFiltros() {
-  const texto = inputBuscador.value.trim().toLowerCase();
-  const plataformaSeleccionada = selectPlataforma.value;
-
-  const filtrados = listaVideojuegos.filter((juego) => {
-    const coincideTexto =
-      (juego.titulo || "").toLowerCase().includes(texto) ||
-      (juego.genero || "").toLowerCase().includes(texto);
-
-    const coincidePlataforma =
-      plataformaSeleccionada === "" || juego.plataforma === plataformaSeleccionada;
-
-    return coincideTexto && coincidePlataforma;
-  });
-
-  renderizarTarjetas(filtrados);
-}
-
-function verDetalle(id) {
-  const juego = listaVideojuegos.find((item) => String(item.id) === String(id));
+window.prepararEdicion = function (id) {
+  const juego = juegosCache.find((item) => String(item.id) === String(id));
   if (!juego) return;
 
-  Swal.fire({
-    title: juego.titulo,
-    html: `
-      <img src="${juego.imagen}" alt="${juego.titulo}" class="w-100 rounded mb-3" style="max-height: 220px; object-fit: cover;" onerror="this.src='https://placehold.co/300x180?text=Sin+Portada'">
-      <p class="mb-1"><strong>Plataforma:</strong> ${juego.plataforma}</p>
-      <p class="mb-3"><strong>Género:</strong> ${juego.genero}</p>
-      <p class="text-start small">${juego.descripcion}</p>
-    `,
-    background: "#0f172a",
-    color: "#f8fafc",
-    confirmButtonText: "Cerrar",
-    confirmButtonColor: "#0ea5e9"
+  limpiarAlertaForm();
+  juegoIdInput.value = juego.id;
+  tituloInput.value = juego.titulo || "";
+  generoInput.value = juego.genero || "";
+  plataformaInput.value = juego.plataforma || "";
+  imagenInput.value = juego.imagen || "";
+  tutorialInput.value = juego.tutorial || "";
+  wikiInput.value = juego.wiki || "";
+  descripcionInput.value = juego.descripcion || "";
+
+  tituloFormulario.textContent = `Editando: ${juego.titulo || "Videojuego"}`;
+  btnGuardar.textContent = "Guardar cambios";
+  btnCancelar.classList.remove("d-none");
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+window.eliminarJuego = async function (id) {
+  const juego = juegosCache.find((item) => String(item.id) === String(id));
+  const nombreJuego = juego?.titulo || "este videojuego";
+
+  if (window.Swal) {
+    const confirmacion = await Swal.fire({
+      title: "¿Eliminar juego?",
+      text: `Se eliminará "${nombreJuego}" del catálogo.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#dc2626",
+      background: "#0f172a",
+      color: "#f8fafc"
+    });
+    if (!confirmacion.isConfirmed) return;
+  }
+
+  try {
+    const respuesta = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    if (!respuesta.ok) {
+      throw new Error("No se pudo eliminar el registro");
+    }
+
+    if (juegoIdInput.value === String(id)) {
+      resetearFormulario();
+    }
+
+    await obtenerVideojuegos();
+  } catch (error) {
+    console.error(error);
+    mostrarAlertaForm("Ocurrió un error al eliminar el videojuego.");
+  }
+};
+
+btnCancelar.addEventListener("click", resetearFormulario);
+
+if (btnCerrarSesion) {
+  btnCerrarSesion.addEventListener("click", () => {
+    localStorage.removeItem("sesion");
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("usuario");
+    sessionStorage.clear();
+    window.location.href = "login.html";
   });
 }
 
-inputBuscador.addEventListener("input", aplicarFiltros);
-selectPlataforma.addEventListener("change", aplicarFiltros);
-
-cargarCatalogo();
+obtenerVideojuegos();

@@ -1,14 +1,6 @@
 {
   "videojuegos": [
     {
-      "titulo": "Grand Theft Auto VI",
-      "genero": "Acción / Mundo abierto",
-      "plataforma": "Consola",
-      "imagen": "https://imgs.search.brave.com/q2C_w26OfZiF2uQliSgBxsPkcTU-ed3vR2XMaGGFhYs/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9zdGF0/aWMwLnBvbHlnb25p/bWFnZXMuY29tL3dv/cmRwcmVzcy93cC1j/b250ZW50L3VwbG9h/ZHMvc2hhcmVkaW1h/Z2VzLzIwMjYvMDYv/Z3JhbmQtdGhlZnQt/YXV0by02LXRhZy1j/b3Zlci1hcnQuanBn/P3E9NTAmZml0PWNv/bnRhaW4mdz00ODAm/ZHByPTEuNQ",
-      "descripcion": "Regresa a Vice City y el estado de Leonida en la entrega más ambiciosa y esperada de la saga criminal.",
-      "id": "gta6-2026"
-    },
-    {
       "titulo": "Monster Hunter Wilds",
       "genero": "Action RPG",
       "plataforma": "PC",
