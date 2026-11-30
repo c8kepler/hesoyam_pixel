@@ -141,7 +141,7 @@ function renderizarTabla(juegos) {
   `;
 }
 
-// POST (crear) o PUT (editar) con async / await y fetch
+// funciones de Postman
 form.addEventListener("submit", async (evento) => {
   evento.preventDefault();
 
@@ -233,7 +233,7 @@ window.prepararEdicion = function (id) {
   form.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
-// DELETE con async / await y fetch
+// DELETE con async y await y fetch
 window.eliminarJuego = async function (id) {
   const juego = juegosCache.find((item) => String(item.id) === String(id));
   const nombreJuego = juego && juego.titulo ? juego.titulo : "este videojuego";
