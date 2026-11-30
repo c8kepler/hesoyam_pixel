@@ -1,6 +1,5 @@
 const API_URL = "http://localhost:3000/videojuegos";
 
-// Referencias a los elementos del DOM en admin.html
 const form = document.getElementById("form-videojuego");
 const juegoIdInput = document.getElementById("juego-id");
 const tituloInput = document.getElementById("titulo");
@@ -20,7 +19,6 @@ const contadorJuegos = document.getElementById("contador-juegos");
 const contenedorTabla = document.getElementById("tabla-videojuegos");
 const bigEstado = document.getElementById("big");
 
-// Arreglo en memoria con los juegos cargados desde la API
 let juegosCache = [];
 
 function resetearFormulario() {
